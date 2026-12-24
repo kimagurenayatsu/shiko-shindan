@@ -474,7 +474,6 @@
       </div>
 
       <div class="sub-actions">
-        <button type="button" id="btn-sample" class="btn-ghost">サンプル回答（50問）で結果を見る</button>
         <span style="font-size:12px;color:var(--ink-soft);">1〜5を選ぶと自動で次へ進みます</span>
       </div>
     </section>
@@ -1213,10 +1212,6 @@
 
     document.querySelectorAll(".course-btn").forEach(btn => {
       btn.addEventListener("click", () => startQuiz(Number(btn.dataset.count)));
-    });
-
-    document.getElementById("btn-sample").addEventListener("click", () => {
-      showResults(QUESTIONS, SAMPLE_50);
     });
 
     document.querySelectorAll(".scale-btn").forEach(btn => {
