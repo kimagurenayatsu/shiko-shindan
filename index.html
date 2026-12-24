@@ -550,6 +550,7 @@
 
       <div class="result-actions">
         <button type="button" id="btn-download-png" class="btn-primary">結果画像を保存（PNG）</button>
+        <button type="button" id="btn-share" class="btn-primary">結果を共有する</button>
         <button type="button" id="btn-retry" class="btn-ghost">もう一度診断する</button>
       </div>
     </section>
@@ -1096,9 +1097,9 @@
       return curY;
     }
 
-    function downloadResultPng() {
+    function buildResultCanvas() {
       const res = state.lastResult;
-      if (!res) return;
+      if (!res) return null;
 
       const width = 900;
       const height = 1420;
@@ -1204,10 +1205,40 @@
       ctx.font = "400 13.5px 'Zen Maru Gothic', sans-serif";
       wrapText(ctx, res.style.weakness, 128, y + 142, width - 210, 20);
 
+      return c;
+    }
+
+    function downloadResultPng() {
+      const c = buildResultCanvas();
+      if (!c) return;
       const link = document.createElement("a");
       link.download = "思考の癖診断_結果.png";
       link.href = c.toDataURL("image/png");
       link.click();
+    }
+
+    function shareResult() {
+      const res = state.lastResult;
+      if (!res) return;
+      const shareText = `思考の癖診断をやってみたよ。今回の心理学用語は「${res.term.term}」でした。`;
+      const shareUrl = "https://kimagurenayatsu.github.io/shiko-shindan/";
+      const c = buildResultCanvas();
+      if (c && navigator.canShare) {
+        c.toBlob(blob => {
+          const file = new File([blob], "思考の癖診断_結果.png", { type: "image/png" });
+          if (navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], text: shareText, url: shareUrl }).catch(() => {});
+          } else if (navigator.share) {
+            navigator.share({ text: shareText, url: shareUrl }).catch(() => {});
+          } else {
+            downloadResultPng();
+          }
+        }, "image/png");
+      } else if (navigator.share) {
+        navigator.share({ text: shareText, url: shareUrl }).catch(() => {});
+      } else {
+        downloadResultPng();
+      }
     }
 
     document.querySelectorAll(".course-btn").forEach(btn => {
@@ -1241,6 +1272,7 @@
     });
 
     document.getElementById("btn-download-png").addEventListener("click", downloadResultPng);
+    document.getElementById("btn-share").addEventListener("click", shareResult);
   </script>
 </body>
 </html>
