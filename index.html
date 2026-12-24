@@ -448,6 +448,11 @@
         padding: 20px 16px;
       }
     }
+    .img-overlay { position: fixed; inset: 0; background: rgba(60,30,45,.85); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+    .img-overlay.open { display: flex; }
+    .img-overlay .box { background: #fff; border-radius: 16px; padding: 14px; max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; text-align: center; }
+    .img-overlay img { width: 100%; height: auto; border-radius: 10px; }
+    .img-overlay p { font-size: 13px; color: var(--ink-soft); margin: 10px 0; }
   </style>
 </head>
 <body>
@@ -554,6 +559,14 @@
         <button type="button" id="btn-retry" class="btn-ghost">もう一度診断する</button>
       </div>
     </section>
+  </div>
+
+  <div id="img-overlay" class="img-overlay">
+    <div class="box">
+      <img id="overlay-img" alt="結果画像">
+      <p>画像を長押しすると保存できます</p>
+      <button type="button" id="btn-overlay-close" class="btn-ghost">閉じる</button>
+    </div>
   </div>
 
   <script>
@@ -1211,10 +1224,17 @@
     function downloadResultPng() {
       const c = buildResultCanvas();
       if (!c) return;
-      const link = document.createElement("a");
-      link.download = "思考の癖診断_結果.png";
-      link.href = c.toDataURL("image/png");
-      link.click();
+      const url = c.toDataURL("image/png");
+      const img = document.getElementById("overlay-img");
+      img.src = url;
+      document.getElementById("img-overlay").classList.add("open");
+      const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+      if (!isIOS) {
+        const link = document.createElement("a");
+        link.download = "思考の癖診断_結果.png";
+        link.href = url;
+        link.click();
+      }
     }
 
     function shareResult() {
@@ -1273,6 +1293,9 @@
 
     document.getElementById("btn-download-png").addEventListener("click", downloadResultPng);
     document.getElementById("btn-share").addEventListener("click", shareResult);
+    document.getElementById("btn-overlay-close").addEventListener("click", () => {
+      document.getElementById("img-overlay").classList.remove("open");
+    });
   </script>
 </body>
 </html>
