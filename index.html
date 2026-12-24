@@ -616,10 +616,9 @@
   <div id="image-modal" class="image-modal hidden" role="dialog" aria-modal="true" aria-labelledby="image-modal-title">
     <div class="image-modal-card">
       <h3 id="image-modal-title" class="image-modal-title">結果画像</h3>
-      <p class="image-modal-note">画像を長押しするとカメラロール／写真に保存できます。</p>
+      <p class="image-modal-note" style="font-size:17px;font-weight:700;color:var(--rose-deep);">👇 画像を長押しして保存してね</p>
       <img id="image-modal-preview" class="image-modal-preview" alt="思考の癖診断 結果画像" />
       <div class="image-modal-actions">
-        <a id="image-modal-download" class="btn-primary" download="思考の癖診断_結果.png" style="text-decoration:none;">ダウンロード</a>
         <button type="button" id="image-modal-close" class="btn-ghost">閉じる</button>
       </div>
     </div>
@@ -1457,10 +1456,6 @@
       const preview = document.getElementById("image-modal-preview");
       preview.src = dataUrl;
       preview.alt = `思考の癖診断 結果画像 ${pageNum}枚目`;
-
-      const dl = document.getElementById("image-modal-download");
-      dl.href = dataUrl;
-      dl.download = filename;
 
       document.getElementById("image-modal").classList.remove("hidden");
     }
