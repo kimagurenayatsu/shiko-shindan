@@ -428,6 +428,62 @@
       margin-top: 22px;
     }
 
+    /* 画像保存オーバーレイ */
+    .image-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(48, 30, 38, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 999;
+    }
+
+    .image-modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      max-width: 560px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 20px 18px 24px;
+      box-shadow: 0 22px 54px rgba(45, 22, 32, 0.35);
+      text-align: center;
+    }
+
+    .image-modal-title {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .image-modal-note {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .image-modal-preview {
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      display: block;
+      margin-bottom: 16px;
+      -webkit-touch-callout: default;
+    }
+
+    .image-modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -448,11 +504,6 @@
         padding: 20px 16px;
       }
     }
-    .img-overlay { position: fixed; inset: 0; background: rgba(60,30,45,.85); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
-    .img-overlay.open { display: flex; }
-    .img-overlay .box { background: #fff; border-radius: 16px; padding: 14px; max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; text-align: center; }
-    .img-overlay img { width: 100%; height: auto; border-radius: 10px; }
-    .img-overlay p { font-size: 13px; color: var(--ink-soft); margin: 10px 0; }
   </style>
 </head>
 <body>
@@ -515,12 +566,12 @@
 
     <section id="screen-result" class="hidden">
       <div class="term-hero">
-        <div id="result-date" class="term-kicker"></div>
         <div class="term-kicker">今回のあなたに知ってほしい心理学用語</div>
         <h2 id="term-name" class="term-name"></h2>
         <div id="term-reading" class="term-reading"></div>
         <p id="term-body" class="term-body"></p>
         <div id="term-reason" class="term-reason"></div>
+        <div id="result-date" style="margin-top:10px;font-size:12.5px;color:var(--ink-muted);"></div>
       </div>
 
       <div class="card">
@@ -554,18 +605,23 @@
       </div>
 
       <div class="result-actions">
-        <button type="button" id="btn-download-png" class="btn-primary">結果画像を保存（PNG）</button>
-        <button type="button" id="btn-share" class="btn-primary">結果を共有する</button>
+        <button type="button" id="btn-open-img-1" class="btn-primary">1枚目の画像を保存（概要・チャート）</button>
+        <button type="button" id="btn-open-img-2" class="btn-primary">2枚目の画像を保存（強み・弱み）</button>
+        <button type="button" id="btn-share-images" class="btn-ghost">2枚まとめて共有</button>
         <button type="button" id="btn-retry" class="btn-ghost">もう一度診断する</button>
       </div>
     </section>
   </div>
 
-  <div id="img-overlay" class="img-overlay">
-    <div class="box">
-      <img id="overlay-img" alt="結果画像">
-      <p>画像を長押しすると保存できます</p>
-      <button type="button" id="btn-overlay-close" class="btn-ghost">閉じる</button>
+  <div id="image-modal" class="image-modal hidden" role="dialog" aria-modal="true" aria-labelledby="image-modal-title">
+    <div class="image-modal-card">
+      <h3 id="image-modal-title" class="image-modal-title">結果画像</h3>
+      <p class="image-modal-note">画像を長押しするとカメラロール／写真に保存できます。</p>
+      <img id="image-modal-preview" class="image-modal-preview" alt="思考の癖診断 結果画像" />
+      <div class="image-modal-actions">
+        <a id="image-modal-download" class="btn-primary" download="思考の癖診断_結果.png" style="text-decoration:none;">ダウンロード</a>
+        <button type="button" id="image-modal-close" class="btn-ghost">閉じる</button>
+      </div>
     </div>
   </div>
 
@@ -806,8 +862,6 @@
       }
     ];
 
-    const SAMPLE_50 = "25533542445254322443243432325434544332323234444344".split("").map(Number);
-
     let state = {
       courseCount: 15,
       questions: [],
@@ -947,6 +1001,11 @@
       return best;
     }
 
+    function formatTodayJa() {
+      const d = new Date();
+      return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+    }
+
     function showResults(questions, answers) {
       const buckets = { explore: [], design: [], delivery: [], dialogue: [], worth: [] };
       questions.forEach((q, idx) => {
@@ -967,14 +1026,11 @@
       const lowAxis = sortedAxes[sortedAxes.length - 1];
       const balanceNote = `今回のスコアでは「${topAxis.name}」がいちばん高く、「${lowAxis.name}」が比較的おだやかに出ています。`;
 
-      const now = new Date();
-      const dateStr = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日`;
-      document.getElementById("result-date").textContent = `診断日：${dateStr}`;
-
       document.getElementById("term-name").textContent = term.term;
       document.getElementById("term-reading").textContent = `（${term.reading}）`;
       document.getElementById("term-body").textContent = term.body;
       document.getElementById("term-reason").textContent = `選ばれた理由：${topAxis.name}の伸びと「${style.label}」のバランスにいちばん近いため。`;
+      document.getElementById("result-date").textContent = `診断日：${formatTodayJa()}`;
 
       document.getElementById("balance-note").textContent = balanceNote;
 
@@ -1023,9 +1079,23 @@
       document.getElementById("style-strength").textContent = style.strength;
       document.getElementById("style-weakness").textContent = style.weakness;
 
-      drawRadar(axisDetails);
+      drawRadarToContext(
+        document.getElementById("radar-canvas").getContext("2d"),
+        axisDetails,
+        340,
+        300,
+        { cx: 170, cy: 158, radius: 96, labelOffsetX: 34, labelOffsetY: 24, fontSize: 12.5, lineWidth: 2.2 }
+      );
 
-      state.lastResult = { term, balanceNote, axisDetails, reflections, style, count: questions.length, dateStr };
+      state.lastResult = {
+        dateText: formatTodayJa(),
+        term,
+        balanceNote,
+        axisDetails,
+        reflections,
+        style,
+        count: questions.length
+      };
 
       elQuiz.classList.add("hidden");
       elStart.classList.add("hidden");
@@ -1033,14 +1103,10 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function drawRadar(axisDetails) {
-      const canvas = document.getElementById("radar-canvas");
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
-      const cx = w / 2;
-      const cy = h / 2 + 8;
-      const radius = 96;
+    function drawRadarToContext(ctx, axisDetails, w, h, opts) {
+      const cx = opts.cx;
+      const cy = opts.cy;
+      const radius = opts.radius;
       const n = axisDetails.length;
 
       ctx.clearRect(0, 0, w, h);
@@ -1057,7 +1123,17 @@
         }
         ctx.closePath();
         ctx.strokeStyle = ring === 5 ? "#e2c3ce" : "#f2dce3";
-        ctx.lineWidth = 1;
+        ctx.lineWidth = opts.gridWidth || 1.2;
+        ctx.stroke();
+      }
+
+      for (let i = 0; i < n; i++) {
+        const angle = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius);
+        ctx.strokeStyle = "#f2dce3";
+        ctx.lineWidth = opts.gridWidth || 1.2;
         ctx.stroke();
       }
 
@@ -1074,19 +1150,35 @@
       ctx.fillStyle = "rgba(217, 130, 156, 0.28)";
       ctx.fill();
       ctx.strokeStyle = "#c96f8b";
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = opts.lineWidth || 2.2;
       ctx.stroke();
 
-      ctx.font = "600 12.5px 'Zen Maru Gothic', sans-serif";
+      ctx.font = `700 ${opts.fontSize}px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif`;
       ctx.fillStyle = "#47393f";
       axisDetails.forEach((d, i) => {
         const angle = -Math.PI / 2 + (i * 2 * Math.PI) / n;
-        const lx = cx + Math.cos(angle) * (radius + 34);
-        const ly = cy + Math.sin(angle) * (radius + 24);
+        const lx = cx + Math.cos(angle) * (radius + opts.labelOffsetX);
+        const ly = cy + Math.sin(angle) * (radius + opts.labelOffsetY);
         ctx.textAlign = Math.abs(Math.cos(angle)) < 0.15 ? "center" : Math.cos(angle) > 0 ? "left" : "right";
         ctx.textBaseline = "middle";
         ctx.fillText(`${d.name} ${d.score.toFixed(1)}`, lx, ly);
       });
+    }
+
+    function measureWrappedHeight(ctx, text, maxWidth, lineHeight) {
+      const chars = Array.from(text);
+      let line = "";
+      let lines = 1;
+      for (const ch of chars) {
+        const test = line + ch;
+        if (ctx.measureText(test).width > maxWidth && line !== "") {
+          line = ch;
+          lines += 1;
+        } else {
+          line = test;
+        }
+      }
+      return lines * lineHeight;
     }
 
     function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
@@ -1110,155 +1202,312 @@
       return curY;
     }
 
-    function buildResultCanvas() {
-      const res = state.lastResult;
-      if (!res) return null;
+    function drawCardBg(ctx, x, y, w, h, fill, stroke, radius) {
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, radius || 28);
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
 
-      const width = 900;
-      const height = 1420;
-      const c = document.createElement("canvas");
-      c.width = width;
-      c.height = height;
-      const ctx = c.getContext("2d");
-
-      const grad = ctx.createLinearGradient(0, 0, 0, height);
-      grad.addColorStop(0, "#fff7f9");
+    function paintPageBackdrop(ctx, w, h) {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#fff8fa");
+      grad.addColorStop(0.55, "#fce8ee");
       grad.addColorStop(1, "#f6dfe7");
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, width, height);
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    function renderImagePage1(res) {
+      const W = 1080;
+      const pad = 56;
+      const innerW = W - pad * 2;
+      const tmp = document.createElement("canvas").getContext("2d");
+
+      tmp.font = "400 30px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+      const termBodyH = measureWrappedHeight(tmp, res.term.body, innerW - 72, 44);
+      const termCardH = 152 + termBodyH;
+
+      const axisRows = res.axisDetails.map(a => {
+        tmp.font = "400 28px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+        const shortH = measureWrappedHeight(tmp, a.copy.short, innerW - 72, 40);
+        return { axis: a, rowH: 64 + shortH + 24 };
+      });
+      const axisListCardH = 84 + axisRows.reduce((s, r) => s + r.rowH + 18, 0);
+
+      const radarCardH = 580;
+      const headerH = 132;
+      const totalH = headerH + termCardH + 28 + radarCardH + 28 + axisListCardH + 64;
+
+      const c = document.createElement("canvas");
+      c.width = W;
+      c.height = totalH;
+      const ctx = c.getContext("2d");
+      paintPageBackdrop(ctx, W, totalH);
+
+      ctx.fillStyle = "#47393f";
+      ctx.font = "700 46px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText("思考の癖診断", pad, 82);
 
       ctx.fillStyle = "#b8607b";
-      ctx.font = "700 16px 'Zen Maru Gothic', sans-serif";
-      ctx.fillText("思考の癖診断 — 結果カード", 54, 62);
+      ctx.font = "700 28px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
       ctx.textAlign = "right";
-      ctx.fillText(`診断日：${res.dateStr}`, width - 54, 62);
+      ctx.fillText(`${res.dateText}  1/2`, W - pad, 80);
       ctx.textAlign = "left";
 
-      ctx.fillStyle = "#fffdfd";
-      ctx.beginPath();
-      ctx.roundRect(54, 84, width - 108, 172, 24);
-      ctx.fill();
-      ctx.strokeStyle = "#eccfd9";
-      ctx.stroke();
+      let y = headerH;
+      drawCardBg(ctx, pad, y, innerW, termCardH, "#fffdfd", "#eccfd9", 30);
+      ctx.fillStyle = "#b8607b";
+      ctx.font = "700 26px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+      ctx.fillText("今回のあなたに知ってほしい心理学用語", pad + 36, y + 54);
 
-      ctx.fillStyle = "#c96f8b";
-      ctx.font = "700 13px 'Zen Maru Gothic', sans-serif";
-      ctx.fillText("今回のあなたに知ってほしい心理学用語", 80, 120);
       ctx.fillStyle = "#47393f";
-      ctx.font = "700 30px 'Zen Maru Gothic', sans-serif";
-      ctx.fillText(`${res.term.term}（${res.term.reading}）`, 80, 160);
-      ctx.font = "400 16px 'Zen Maru Gothic', sans-serif";
-      ctx.fillStyle = "#6e5c64";
-      wrapText(ctx, res.term.body, 80, 194, width - 160, 24);
+      ctx.font = "700 42px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+      ctx.fillText(`${res.term.term}（${res.term.reading}）`, pad + 36, y + 112);
 
-      let y = 294;
+      ctx.fillStyle = "#5c4a52";
+      ctx.font = "400 30px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+      wrapText(ctx, res.term.body, pad + 36, y + 162, innerW - 72, 44);
+
+      y += termCardH + 28;
+      drawCardBg(ctx, pad, y, innerW, radarCardH, "#fffdfd", "#eed7df", 30);
       ctx.fillStyle = "#47393f";
-      ctx.font = "700 20px 'Zen Maru Gothic', sans-serif";
-      ctx.fillText("5軸スコア（今回の強み・弱み）", 54, y);
-      y += 20;
+      ctx.font = "700 34px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+      ctx.fillText("5軸レーダーチャート", pad + 36, y + 58);
 
-      res.axisDetails.forEach(a => {
-        ctx.fillStyle = "#fffdfd";
-        ctx.beginPath();
-        ctx.roundRect(54, y, width - 108, 146, 18);
-        ctx.fill();
-        ctx.strokeStyle = "#eed7df";
-        ctx.stroke();
+      const radarCanvas = document.createElement("canvas");
+      radarCanvas.width = innerW - 32;
+      radarCanvas.height = 468;
+      const rCtx = radarCanvas.getContext("2d");
+      drawRadarToContext(
+        rCtx,
+        res.axisDetails,
+        radarCanvas.width,
+        radarCanvas.height,
+        {
+          cx: radarCanvas.width / 2,
+          cy: radarCanvas.height / 2 + 12,
+          radius: 146,
+          labelOffsetX: 48,
+          labelOffsetY: 36,
+          fontSize: 28,
+          lineWidth: 4,
+          gridWidth: 2
+        }
+      );
+      ctx.drawImage(radarCanvas, pad + 16, y + 84);
 
+      y += radarCardH + 28;
+      drawCardBg(ctx, pad, y, innerW, axisListCardH, "#fffdfd", "#eed7df", 30);
+      ctx.fillStyle = "#47393f";
+      ctx.font = "700 34px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+      ctx.fillText("5軸スコア一覧", pad + 36, y + 58);
+
+      let ay = y + 92;
+      axisRows.forEach(({ axis, rowH }) => {
+        drawCardBg(ctx, pad + 26, ay, innerW - 52, rowH, "#fdf2f5", "#eed7df", 20);
         ctx.fillStyle = "#47393f";
-        ctx.font = "700 18px 'Zen Maru Gothic', sans-serif";
-        ctx.fillText(`${a.name}  ${a.score.toFixed(1)} / 5.0`, 78, y + 32);
-
-        ctx.fillStyle = "#78656d";
-        ctx.font = "400 14px 'Zen Maru Gothic', sans-serif";
-        ctx.fillText(a.copy.short, 270, y + 32);
+        ctx.font = "700 32px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+        ctx.fillText(axis.name, pad + 48, ay + 46);
 
         ctx.fillStyle = "#b8607b";
-        ctx.font = "700 12.5px 'Zen Maru Gothic', sans-serif";
-        ctx.fillText("今回の強み：", 78, y + 64);
-        ctx.fillStyle = "#47393f";
-        ctx.font = "400 13.5px 'Zen Maru Gothic', sans-serif";
-        wrapText(ctx, a.copy.strength, 165, y + 64, width - 255, 20);
+        ctx.font = "700 32px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(`${axis.score.toFixed(1)} / 5.0`, W - pad - 48, ay + 46);
+        ctx.textAlign = "left";
 
-        ctx.fillStyle = "#7c6f8a";
-        ctx.font = "700 12.5px 'Zen Maru Gothic', sans-serif";
-        ctx.fillText("気をつけたい弱み：", 78, y + 112);
-        ctx.fillStyle = "#47393f";
-        ctx.font = "400 13.5px 'Zen Maru Gothic', sans-serif";
-        wrapText(ctx, a.copy.weakness, 205, y + 112, width - 295, 20);
+        ctx.fillStyle = "#6e5c64";
+        ctx.font = "400 28px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+        wrapText(ctx, axis.copy.short, pad + 48, ay + 90, innerW - 100, 40);
 
-        y += 162;
+        ay += rowH + 18;
       });
-
-      ctx.fillStyle = "#fffdfd";
-      ctx.beginPath();
-      ctx.roundRect(54, y, width - 108, 178, 18);
-      ctx.fill();
-      ctx.strokeStyle = "#eed7df";
-      ctx.stroke();
-
-      ctx.fillStyle = "#47393f";
-      ctx.font = "700 18px 'Zen Maru Gothic', sans-serif";
-      ctx.fillText(`回答スタイル（補助）：${res.style.label}`, 78, y + 34);
-      ctx.fillStyle = "#6e5c64";
-      ctx.font = "400 14px 'Zen Maru Gothic', sans-serif";
-      ctx.fillText(res.style.short, 78, y + 60);
-
-      ctx.fillStyle = "#b8607b";
-      ctx.font = "700 12.5px 'Zen Maru Gothic', sans-serif";
-      ctx.fillText("強み：", 78, y + 96);
-      ctx.fillStyle = "#47393f";
-      ctx.font = "400 13.5px 'Zen Maru Gothic', sans-serif";
-      wrapText(ctx, res.style.strength, 128, y + 96, width - 210, 20);
-
-      ctx.fillStyle = "#7c6f8a";
-      ctx.font = "700 12.5px 'Zen Maru Gothic', sans-serif";
-      ctx.fillText("弱み：", 78, y + 142);
-      ctx.fillStyle = "#47393f";
-      ctx.font = "400 13.5px 'Zen Maru Gothic', sans-serif";
-      wrapText(ctx, res.style.weakness, 128, y + 142, width - 210, 20);
 
       return c;
     }
 
-    function downloadResultPng() {
-      const c = buildResultCanvas();
-      if (!c) return;
-      const url = c.toDataURL("image/png");
-      const img = document.getElementById("overlay-img");
-      img.src = url;
-      document.getElementById("img-overlay").classList.add("open");
-      const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
-      if (!isIOS) {
-        const link = document.createElement("a");
-        link.download = "思考の癖診断_結果.png";
-        link.href = url;
-        link.click();
-      }
+    function renderImagePage2(res) {
+      const W = 1080;
+      const pad = 56;
+      const innerW = W - pad * 2;
+      const tmp = document.createElement("canvas").getContext("2d");
+
+      const axisCards = res.axisDetails.map(a => {
+        tmp.font = "400 29px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+        const sH = measureWrappedHeight(tmp, a.copy.strength, innerW - 84, 42);
+        const wH = measureWrappedHeight(tmp, a.copy.weakness, innerW - 84, 42);
+        const boxH = 128 + sH + 26 + 44 + wH + 24;
+        return { axis: a, sH, wH, boxH };
+      });
+
+      tmp.font = "400 29px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+      const stShortH = measureWrappedHeight(tmp, res.style.short, innerW - 84, 42);
+      const stStrH = measureWrappedHeight(tmp, res.style.strength, innerW - 84, 42);
+      const stWeakH = measureWrappedHeight(tmp, res.style.weakness, innerW - 84, 42);
+      const styleCardH = 140 + stShortH + 56 + stStrH + 26 + 44 + stWeakH + 34;
+
+      const headerH = 132;
+      const totalH =
+        headerH +
+        axisCards.reduce((s, item) => s + item.boxH + 22, 0) +
+        14 +
+        styleCardH +
+        64;
+
+      const c = document.createElement("canvas");
+      c.width = W;
+      c.height = totalH;
+      const ctx = c.getContext("2d");
+      paintPageBackdrop(ctx, W, totalH);
+
+      ctx.fillStyle = "#47393f";
+      ctx.font = "700 42px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText("強み・弱みと回答スタイル", pad, 82);
+
+      ctx.fillStyle = "#b8607b";
+      ctx.font = "700 28px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(`${res.dateText}  2/2`, W - pad, 80);
+      ctx.textAlign = "left";
+
+      let y = headerH;
+      axisCards.forEach(({ axis, boxH }) => {
+        drawCardBg(ctx, pad, y, innerW, boxH, "#fffdfd", "#eed7df", 28);
+
+        ctx.fillStyle = "#47393f";
+        ctx.font = "700 34px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+        ctx.fillText(axis.name, pad + 34, y + 54);
+
+        ctx.fillStyle = "#b8607b";
+        ctx.font = "700 32px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(`${axis.score.toFixed(1)} / 5.0`, W - pad - 34, y + 54);
+        ctx.textAlign = "left";
+
+        drawCardBg(ctx, pad + 28, y + 78, innerW - 56, boxH - 104, "#fdf2f5", null, 20);
+
+        ctx.fillStyle = "#b8607b";
+        ctx.font = "700 26px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+        ctx.fillText("今回のスコアから見える強み", pad + 48, y + 118);
+
+        ctx.fillStyle = "#47393f";
+        ctx.font = "400 29px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+        const afterStrY = wrapText(ctx, axis.copy.strength, pad + 48, y + 158, innerW - 96, 42);
+
+        ctx.fillStyle = "#7c6f8a";
+        ctx.font = "700 26px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+        ctx.fillText("気をつけたい弱み", pad + 48, afterStrY + 14);
+
+        ctx.fillStyle = "#47393f";
+        ctx.font = "400 29px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+        wrapText(ctx, axis.copy.weakness, pad + 48, afterStrY + 54, innerW - 96, 42);
+
+        y += boxH + 22;
+      });
+
+      y += 8;
+      drawCardBg(ctx, pad, y, innerW, styleCardH, "#fffdfd", "#eccfd9", 28);
+      ctx.fillStyle = "#b8607b";
+      ctx.font = "700 26px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+      ctx.fillText("回答スタイル（補助）", pad + 34, y + 50);
+
+      ctx.fillStyle = "#47393f";
+      ctx.font = "700 36px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+      ctx.fillText(res.style.label, pad + 34, y + 98);
+
+      ctx.fillStyle = "#6e5c64";
+      ctx.font = "400 29px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+      const afterShortY = wrapText(ctx, res.style.short, pad + 34, y + 142, innerW - 68, 42);
+
+      ctx.fillStyle = "#b8607b";
+      ctx.font = "700 26px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+      ctx.fillText("今回の数字の選び方から見える強み", pad + 34, afterShortY + 20);
+
+      ctx.fillStyle = "#47393f";
+      ctx.font = "400 29px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+      const afterStY = wrapText(ctx, res.style.strength, pad + 34, afterShortY + 60, innerW - 68, 42);
+
+      ctx.fillStyle = "#7c6f8a";
+      ctx.font = "700 26px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+      ctx.fillText("気をつけたい弱み", pad + 34, afterStY + 18);
+
+      ctx.fillStyle = "#47393f";
+      ctx.font = "400 29px 'Zen Maru Gothic', 'M PLUS Rounded 1c', sans-serif";
+      wrapText(ctx, res.style.weakness, pad + 34, afterStY + 58, innerW - 68, 42);
+
+      return c;
     }
 
-    function shareResult() {
+    function openImageModal(pageNum) {
       const res = state.lastResult;
       if (!res) return;
-      const shareText = `思考の癖診断をやってみたよ。今回の心理学用語は「${res.term.term}」でした。`;
-      const shareUrl = "https://kimagurenayatsu.github.io/shiko-shindan/";
-      const c = buildResultCanvas();
-      if (c && navigator.canShare) {
-        c.toBlob(blob => {
-          const file = new File([blob], "思考の癖診断_結果.png", { type: "image/png" });
-          if (navigator.canShare({ files: [file] })) {
-            navigator.share({ files: [file], text: shareText, url: shareUrl }).catch(() => {});
-          } else if (navigator.share) {
-            navigator.share({ text: shareText, url: shareUrl }).catch(() => {});
-          } else {
-            downloadResultPng();
-          }
+      const canvas = pageNum === 1 ? renderImagePage1(res) : renderImagePage2(res);
+      const dataUrl = canvas.toDataURL("image/png");
+      const filename = `思考の癖診断_結果_${pageNum}枚目.png`;
+
+      document.getElementById("image-modal-title").textContent = `結果画像（${pageNum}枚目 / 全2枚）`;
+      const preview = document.getElementById("image-modal-preview");
+      preview.src = dataUrl;
+      preview.alt = `思考の癖診断 結果画像 ${pageNum}枚目`;
+
+      const dl = document.getElementById("image-modal-download");
+      dl.href = dataUrl;
+      dl.download = filename;
+
+      document.getElementById("image-modal").classList.remove("hidden");
+    }
+
+    function canvasToFile(canvas, filename) {
+      return new Promise(resolve => {
+        canvas.toBlob(blob => {
+          resolve(blob ? new File([blob], filename, { type: "image/png" }) : null);
         }, "image/png");
-      } else if (navigator.share) {
-        navigator.share({ text: shareText, url: shareUrl }).catch(() => {});
-      } else {
-        downloadResultPng();
+      });
+    }
+
+    async function shareBothImages() {
+      const res = state.lastResult;
+      if (!res) return;
+      const c1 = renderImagePage1(res);
+      const c2 = renderImagePage2(res);
+      const f1 = await canvasToFile(c1, "思考の癖診断_結果_1枚目.png");
+      const f2 = await canvasToFile(c2, "思考の癖診断_結果_2枚目.png");
+
+      if (navigator.share && f1 && f2 && navigator.canShare && navigator.canShare({ files: [f1, f2] })) {
+        try {
+          await navigator.share({
+            title: "思考の癖診断 結果",
+            text: `思考の癖診断の結果（${res.dateText}）`,
+            files: [f1, f2]
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
       }
+
+      if (navigator.share && f1 && (!navigator.canShare || navigator.canShare({ files: [f1] }))) {
+        try {
+          await navigator.share({
+            title: "思考の癖診断 結果（1枚目）",
+            text: `思考の癖診断の結果（${res.dateText}）`,
+            files: [f1]
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+
+      openImageModal(1);
     }
 
     document.querySelectorAll(".course-btn").forEach(btn => {
@@ -1291,10 +1540,17 @@
       elStart.classList.remove("hidden");
     });
 
-    document.getElementById("btn-download-png").addEventListener("click", downloadResultPng);
-    document.getElementById("btn-share").addEventListener("click", shareResult);
-    document.getElementById("btn-overlay-close").addEventListener("click", () => {
-      document.getElementById("img-overlay").classList.remove("open");
+    document.getElementById("btn-open-img-1").addEventListener("click", () => openImageModal(1));
+    document.getElementById("btn-open-img-2").addEventListener("click", () => openImageModal(2));
+    document.getElementById("btn-share-images").addEventListener("click", shareBothImages);
+
+    document.getElementById("image-modal-close").addEventListener("click", () => {
+      document.getElementById("image-modal").classList.add("hidden");
+    });
+    document.getElementById("image-modal").addEventListener("click", e => {
+      if (e.target.id === "image-modal") {
+        document.getElementById("image-modal").classList.add("hidden");
+      }
     });
   </script>
 </body>
