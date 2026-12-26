@@ -66,7 +66,7 @@ function vResult() {
   <section class="card">${typeBody(t)}</section>
   <section class="card yellow"><div class="comb"><div><h2>寝ぐせをととのえるひと言</h2><strong>${t.word.split(/(?<=、)/).map(w => `<span>${w}</span>`).join('')}</strong></div>${headSvg(HAIR[r.type], MOUTH[r.type], 'small')}</div><p>${t.try}</p><button class="btn" data-do="comb">くしを通す</button></section>
   <section class="card">${t.habit.length ? `<h2>癖を知る言葉</h2><dl>${t.habit.map(wordItem).join('')}</dl>` : ''}<h2>楽になるヒント</h2><dl>${t.hint.map(wordItem).join('')}</dl></section>
-  <h2 class="out">結果を伝える</h2><button class="btn" data-do="share">結果を共有する</button><button class="btn sub" data-do="image">画像を保存する</button><p class="msg" role="status"></p><div class="pic"></div>
+  <h2 class="out">結果を伝える</h2><button class="btn" data-do="share">結果を共有する</button><button class="btn sub" data-do="image">画像を保存する</button>
   <h2 class="out">ほかの型も見る</h2><div class="six">${[...TYPE_ORDER, 'mix'].filter(k => k !== r.type).map(k => `<a href="#types" data-open="${k}">${headSvg(HAIR[k], MOUTH[k])}<span>${TYPES[k].name}</span></a>`).join('')}</div>
   <nav class="links"><a href="#words">心理学用語の一覧</a></nav><button class="back" data-do="start">もう一度診断する</button>${care}`;
 }
@@ -145,22 +145,32 @@ async function makeImage() {
   const b = await new Promise(r => c.toBlob(r, 'image/png'));
   return new File([b], 'shiko-shindan.png', { type: 'image/png' });
 }
+const win = document.getElementById('picwin');
+const getImage = async () => shareFile || (shareFile = await makeImage());
 async function share() {
-  const msg = app.querySelector('.msg'), text = shareText();
+  const text = shareText();
   if (navigator.share) {
-    const d = shareFile && navigator.canShare?.({ files: [shareFile] }) ? { text, files: [shareFile] } : { text };
+    let file = null;
+    try { file = await getImage(); } catch (e) { /* 画像を作れない時は、文章だけ送る */ }
+    const d = file && navigator.canShare?.({ files: [file] }) ? { text, files: [file] } : { text };
     try { await navigator.share(d); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
-  try { await navigator.clipboard.writeText(text); msg.textContent = '結果の文章をコピーしました。SNSやメッセージに貼ってください。'; } catch (e) { msg.textContent = '共有できませんでした。「画像を保存する」を使ってください。'; }
+  let copied = false;
+  try { await navigator.clipboard.writeText(text); copied = true; } catch (e) { /* 下の案内で伝える */ }
+  showImage(copied ? '共有の画面を開けなかったので、結果の文章をコピーしました。画像は長押しで保存できます。' : '共有の画面を開けませんでした。画像を長押しで保存して、送ってください。');
 }
-async function showImage() {
-  const box = app.querySelector('.pic'), msg = app.querySelector('.msg');
+async function showImage(note) {
+  const img = win.querySelector('img'), p = win.querySelector('p');
+  p.textContent = typeof note === 'string' ? note : '画像を長押しすると保存できます。';
+  img.removeAttribute('src');
+  if (!win.open) win.showModal();
   try {
-    const f = shareFile || await makeImage(), r = new FileReader();
-    r.onload = () => { box.innerHTML = '<p>画像を長押しして保存してください。</p>'; const im = new Image(); im.alt = '診断結果の画像'; im.src = r.result; im.onload = () => box.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); box.append(im); };
-    r.readAsDataURL(f);
-  } catch (e) { msg.textContent = '画像を作れませんでした。画面のスクリーンショットをお使いください。'; }
+    const f = await getImage();
+    img.src = await new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ng; r.readAsDataURL(f); });
+  } catch (e) { p.textContent = '画像を作れませんでした。結果の画面のスクリーンショットをお使いください。'; }
 }
+win.addEventListener('click', e => { if (e.target === win || e.target.closest('[data-win=close]')) win.close(); else if (e.target.closest('[data-win=share]')) share(); });
+addEventListener('hashchange', () => { if (win.open) win.close(); });
 app.addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (o) openType = o.dataset.open;
   const b = e.target.closest('button'); if (!b) return;
@@ -168,6 +178,6 @@ app.addEventListener('click', e => {
   ({ start() { st = fresh(); st.order = QUESTIONS.map(q => shuffle(q.a.map((_, i) => i))); save(); countEvent('shiko-start', '思考の癖診断：始めた'); go('q'); },
     resume() { go('q'); },
     back() { if (locked) return; st.at = Math.max(0, (st.at ?? st.answers.length) - 1); save(); render(); },
-    comb() { comb(b); }, share, image: showImage })[b.dataset.do]?.();
+    comb() { comb(b); }, share() { share(); }, image() { showImage(); } })[b.dataset.do]?.();
 });
 render(false);

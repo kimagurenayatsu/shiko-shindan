@@ -62,8 +62,13 @@ dl > div { padding: 8px 0; }
 dt { font-size: 17px; }
 dd { font-size: 15px; line-height: 1.6; }
 .out { font-size: 18px; margin: 30px 0 10px; }
-.msg { font-size: 14px; margin-top: 8px; }
-.pic img { width: 100%; border-radius: 18px; margin-top: 8px; display: block; }
+dialog { margin: auto; border: 0; padding: 18px; border-radius: 24px; background: #fff; color: inherit; width: min(400px, calc(100vw - 32px)); max-height: calc(100dvh - 24px); overflow: auto; }
+dialog::backdrop { background: rgba(29, 43, 83, .6); }
+dialog p { font-size: 15px; line-height: 1.5; text-align: center; }
+dialog img { display: block; margin: 12px auto; width: min(100%, 328px, calc((100dvh - 230px) * .8)); height: auto; aspect-ratio: 4 / 5; border-radius: 14px; background: var(--sky); -webkit-touch-callout: default; }
+dialog div { display: flex; gap: 10px; }
+dialog .btn { font-size: 16px; padding: 8px; }
+dialog .btn.sub { margin: 0; border: 3px solid var(--ink); }
 .six { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .six a { background: #fff; border-radius: 18px; padding: 10px 2px; text-align: center; text-decoration: none; font-size: 13px; }
 .six .head { width: 76px; margin: 0 auto 2px; }
