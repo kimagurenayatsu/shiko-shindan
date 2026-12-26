@@ -25,6 +25,11 @@
 </head>
 <body>
   <main id="app"></main>
+  <dialog id="picwin" aria-label="診断結果の画像">
+    <p role="status"></p>
+    <img alt="診断結果の画像">
+    <div><button class="btn sub" data-win="close">閉じる</button><button class="btn" data-win="share">共有する</button></div>
+  </dialog>
   <noscript>この診断を使うには、JavaScriptをオンにしてください。</noscript>
   <script src="js/data.js"></script>
   <script src="js/hair.js"></script>
