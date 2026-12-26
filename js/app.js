@@ -80,7 +80,7 @@ function vTypes() {
 function vWords() {
   const g = (h, ws) => `<h2 class="out">${h}</h2><dl class="card words">${ws.map(w => `<div><dt>${w}</dt><dd>${WORDS[w]}</dd><dd class="tag">${[...TYPE_ORDER, 'mix'].filter(k => TYPES[k].habit.includes(w) || TYPES[k].hint.includes(w)).map(k => TYPES[k].name).join('、')}</dd></div>`).join('')}</dl>`;
   return `${topBar('用語一覧')}<h1 class="page" tabindex="-1">心理学用語の一覧</h1><p>結果に出てくる言葉を、短くまとめました。</p>${g('癖を知る言葉', HABIT_WORDS)}${g('楽になるヒント', HINT_WORDS)}
-  <p class="fine">わかりやすさを優先した短い説明です。くわしい意味は、心理学の本などで確かめてください。</p>${foot('<a href="#types">7つの型を見る</a>')}`;
+  <p class="fine">わかりやすさを優先した短い説明です。経済学や文学など、ほかの分野から広まった言葉も入っています。くわしい意味は、専門の本などで確かめてください。</p>${foot('<a href="#types">7つの型を見る</a>')}`;
 }
 const foot = other => `<nav class="links">${other}${done() ? '<a href="#result">自分の結果に戻る</a>' : '<a href="#">診断の最初の画面へ</a>'}</nav>`;
 
